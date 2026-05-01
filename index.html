@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Scroll-Driven Cinematic Gun</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <style>
+        body {
+            margin: 0;
+            background-color: transparent;
+            color: #fff;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        /* ===== LOOPING VIDEO BACKGROUND ===== */
+        #bg-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            filter: brightness(0.55) saturate(1.3);
+        }
+
+        /* Danger Aesthetic Navbar */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px 60px;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            background: linear-gradient(to bottom, rgba(10, 10, 10, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
+            border-bottom: 1px solid rgba(184, 115, 51, 0.2); /* Copper border */
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 45px;
+        }
+
+        .nav-links a {
+            color: #c0c0c0; /* Silver */
+            text-decoration: none;
+            font-size: 12px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: 600;
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: #b87333; /* Copper */
+            transition: 0.4s;
+        }
+
+        .nav-links a:hover {
+            color: #b87333; /* Copper */
+            text-shadow: 0 0 15px rgba(184, 115, 51, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            background: transparent;
+            pointer-events: none;
+        }
+        .scroll-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+        }
+        .section {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 10px;
+            position: relative;
+            z-index: 10; /* Above the gun */
+        }
+        .blue-bg { background-color: #ffffff; }
+        .green-bg { 
+            background-color: #000000; 
+            height: auto !important;
+            min-height: 100vh;
+            padding: 100px 0;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .yellow-bg, .more-bg { 
+            background-color: #000000; 
+            height: auto !important;
+            min-height: 100vh;
+            padding: 100px 0;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        /* Product Box Styles */
+        .shop-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px;
+            width: 90%;
+            max-width: 1400px;
+            margin-top: 50px;
+            margin-bottom: 50px;
+        }
+
+        .product-box {
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            color: #fff;
+            align-items: center; /* Center for mobile/tablet */
+        }
+
+        .video-wrapper {
+            width: 100%;
+            max-width: 300px;
+            height: 400px;
+            overflow: hidden;
+            background: #111;
+            clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .video-wrapper video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .product-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 0 10px;
+        }
+
+        .product-name {
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #e0e0e0;
+        }
+
+        .product-price {
+            font-size: 16px;
+            color: #888;
+            font-weight: 400;
+            margin-top: 5px;
+        }
+
+        .premium-btn {
+            background: #fff;
+            color: #000;
+            padding: 12px 25px;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            border: none;
+            cursor: pointer;
+            width: fit-content;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .premium-btn:hover {
+            background: #333333;
+            color: #fff;
+        }
+
+        .section-title {
+            font-size: 40px;
+            font-weight: 900;
+            letter-spacing: 15px;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            color: #fff;
+        }
+
+        .dark-btn {
+            background: #333;
+            color: #fff;
+            padding: 12px 25px;
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            border: none;
+            cursor: pointer;
+            width: fit-content;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .dark-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+        .footer {
+            height: 80vh;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 10;
+        }
+
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6); /* Black overlay */
+            z-index: 1;
+        }
+
+        .footer-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+
+        .footer-logo {
+            height: 80px;
+            z-index: 2;
+            opacity: 0.9;
+            filter: drop-shadow(0 0 20px rgba(255,255,255,0.4));
+        }
+
+        .footer-smoke {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://raw.githubusercontent.com/creativetimofficial/public-assets/master/soft-ui-design-system/assets/img/shapes/waves-white.svg');
+            background-size: cover;
+            opacity: 0.08;
+            filter: blur(10px);
+            animation: smokeMove 20s linear infinite;
+            z-index: 2;
+        }
+
+        .footer-content {
+            z-index: 3;
+            text-align: center;
+        }
+
+        @keyframes smokeMove {
+            0% { transform: translateX(0) translateY(0) scale(1); }
+            50% { transform: translateX(-5% ) translateY(5%) scale(1.1); }
+            100% { transform: translateX(0) translateY(0) scale(1); }
+        }
+
+        .scroll-indicator {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.8);
+            font-size: 13px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            animation: pulse 2s infinite;
+            z-index: 100;
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        @keyframes pulse { 
+            0%, 100% { opacity: 0.3; transform: translateX(-50%) translateY(0); } 
+            50% { opacity: 1; transform: translateX(-50%) translateY(5px); } 
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1200px) {
+            .shop-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 40px;
+                width: 95%;
+            }
+            .section-title {
+                font-size: 30px;
+                letter-spacing: 10px;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .shop-container {
+                grid-template-columns: 1fr;
+                gap: 50px;
+            }
+            .product-info {
+                align-items: center;
+                text-align: center;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+</head>
+<body>
+
+    <nav>
+        <div class="logo">
+            <img src="logo/2.png" alt="Logo" style="height: 65px; width: 250px; object-fit: cover; object-position: center;">
+        </div>
+    </nav>
+
+    <!-- Looping Video Background - behind everything -->
+    <video id="bg-video" autoplay muted loop playsinline>
+        <source src="12847629_1920_1080_30fps (1).mp4" type="video/mp4">
+    </video>
+
+    <div class="scroll-indicator">Scroll To Explore</div>
+    <div id="canvas-container"></div>
+    <div class="scroll-container">
+        <!-- The gun animation happens during this spacer -->
+        <div class="gun-spacer" style="height: 400vh;"></div>
+        
+        <!-- These sections appear after the gun is gone -->
+        <div class="section blue-bg">
+            <img src="logo/img/image copy 2.png" style="width: 100%; height: 100%; object-fit: cover;">
+        </div>
+        <div class="section green-bg">
+            <h2 class="section-title">LUXURY COLLECTION</h2>
+            <div class="shop-container">
+                <!-- Product 1 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 9.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Apex Stealth Puffer</div>
+                        <div class="product-price">$1,199.99</div>
+                        <button class="premium-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 2 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 10.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Vanguard Shield Parka</div>
+                        <div class="product-price">$1,450.00</div>
+                        <button class="premium-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 3 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 11.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Eclipse Trench Coat</div>
+                        <div class="product-price">$980.00</div>
+                        <button class="premium-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 4 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 12.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Midnight Stealth Tee</div>
+                        <div class="product-price">$299.00</div>
+                        <button class="premium-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="section yellow-bg">
+            <h2 class="section-title">BAGGY COLLECTION</h2>
+            <div class="shop-container">
+                <!-- Product 1 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Baggy Street Hoodie</div>
+                        <div class="product-price">$180.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 2 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Cyber Oversized Tee</div>
+                        <div class="product-price">$120.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 3 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 3.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Urban Stealth Joggers</div>
+                        <div class="product-price">$220.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 4 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 4.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Neon Night Pants</div>
+                        <div class="product-price">$195.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section more-bg">
+            <h2 class="section-title">STREET COLLECTION</h2>
+            <div class="shop-container">
+                <!-- Product 1 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 5.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Nomad Cargo Vest</div>
+                        <div class="product-price">$310.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 2 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 6.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Rogue Windbreaker</div>
+                        <div class="product-price">$275.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 3 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 7.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Tactical Sling Bag</div>
+                        <div class="product-price">$145.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+
+                <!-- Product 4 -->
+                <div class="product-box">
+                    <div class="video-wrapper">
+                        <img src="logo/baggy/image copy 8.png" style="width: 100%; height: 100%; object-fit: cover;">
+                    </div>
+                    <div class="product-info">
+                        <div class="product-name">Zenith Bucket Hat</div>
+                        <div class="product-price">$85.00</div>
+                        <button class="dark-btn">PREMIUM LUXURY</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <video class="footer-video" autoplay muted loop playsinline>
+                <source src="logo/img/video/9694233-hd_1920_1080_25fps.mp4" type="video/mp4">
+            </video>
+            <div class="footer-smoke"></div>
+            <div class="footer-content">
+                <img src="logo/2.png" alt="Logo" class="footer-logo">
+                <p style="color: #aaa; font-size: 12px; letter-spacing: 5px; margin-top: 20px; font-weight: 300;">CERBERUS LUXURY © 2026</p>
+            </div>
+        </footer>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+        import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        const container = document.getElementById( 'canvas-container' );
+
+        let renderer, scene, camera, composer, bloomPass;
+        let gunGroup, muzzleFlash, muzzleLight, smokeParticles, bullet;
+        let audioCtx;
+        
+        // Background Particles
+        let bgSmoke, bgSparks, bgAsh;
+        const bgParticleCount = 500;
+        
+        // Muzzle position in local space
+        const muzzlePos = new THREE.Vector3(-1.0, 0.25, 0); 
+        const particleCount = 200;
+        const particleVelocities = [];
+
+        init();
+
+        function init() {
+            // Renderer - alpha:true for transparent background so video shows through
+            renderer = new THREE.WebGLRenderer( { antialias: true, alpha: true } );
+            renderer.setPixelRatio( window.devicePixelRatio );
+            renderer.setSize( window.innerWidth, window.innerHeight );
+            renderer.setClearColor( 0x000000, 0 ); // alpha=0 → fully transparent!
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            renderer.domElement.style.background = 'transparent';
+            container.appendChild( renderer.domElement );
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.08); // Add smokey fog
+            camera = new THREE.PerspectiveCamera( 45, window.innerWidth / window.innerHeight, 0.1, 100 );
+            camera.position.set( 0, 0, 3.5 ); 
+
+            // Post-Processing (Bloom for muzzle flash)
+            // NOTE: We skip EffectComposer for the base render to preserve alpha transparency
+            // Only bloom effect is applied via a separate pass on top
+            const renderScene = new RenderPass( scene, camera );
+            renderScene.clearColor = new THREE.Color( 0x000000 );
+            renderScene.clearAlpha = 0; // Keep background transparent
+
+            bloomPass = new UnrealBloomPass( new THREE.Vector2( window.innerWidth, window.innerHeight ), 0, 0.4, 0.85 );
+            bloomPass.threshold = 0.5;
+            bloomPass.strength = 0;
+            bloomPass.radius = 0.5;
+
+            composer = new EffectComposer( renderer );
+            composer.addPass( renderScene );
+            composer.addPass( bloomPass );
+            // Ensure the composer output renders over transparent bg
+            composer.renderToScreen = true;
+
+            // Cinematic Studio Lighting
+            scene.add( new THREE.AmbientLight( 0x111122, 1 ) ); // Subtle cool ambient
+            
+            const keyLight = new THREE.DirectionalLight( 0xffffff, 4 );
+            keyLight.position.set( 5, 5, 5 );
+            scene.add( keyLight );
+
+            const rimLight = new THREE.DirectionalLight( 0x55aaff, 6 ); // Icy blue rim
+            rimLight.position.set( -5, 5, -5 );
+            scene.add( rimLight );
+
+            const fillLight = new THREE.DirectionalLight( 0xff8855, 1.5 ); // Warm fill
+            fillLight.position.set( 0, -5, 5 );
+            scene.add( fillLight );
+
+            // HDRI Environment for metal reflections
+            new RGBELoader()
+                .load( 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/equirectangular/venice_sunset_1k.hdr', function ( texture ) {
+                    texture.mapping = THREE.EquirectangularReflectionMapping;
+                    scene.environment = texture;
+                } );
+
+            // Load Model
+            const material = new THREE.MeshStandardMaterial({
+                roughness: 0.8,
+                metalness: 1.0,
+                envMapIntensity: 1.5
+            });
+
+            new OBJLoader()
+                .load( 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/obj/cerberus/Cerberus.obj', function ( group ) {
+
+                    const textureLoader = new THREE.TextureLoader();
+
+                    const diffuseMap = textureLoader.load( 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/obj/cerberus/Cerberus_A.jpg' );
+                    diffuseMap.colorSpace = THREE.SRGBColorSpace;
+                    material.map = diffuseMap;
+
+                    material.metalnessMap = material.roughnessMap = textureLoader.load( 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/obj/cerberus/Cerberus_RM.jpg' );
+                    material.normalMap = textureLoader.load( 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/models/obj/cerberus/Cerberus_N.jpg' );
+
+                    group.traverse( function ( child ) {
+                        if ( child.isMesh ) child.material = material;
+                    } );
+
+                    gunGroup = group;
+                    scene.add( gunGroup );
+
+                    setupEffects();
+                    setupBackgroundParticles();
+                    setupScrollAnimation();
+                    
+                    window.addEventListener('scroll', initAudio, { once: true });
+                    window.addEventListener('click', initAudio, { once: true });
+                    
+                    renderer.setAnimationLoop( animate );
+                } );
+
+            window.addEventListener( 'resize', onWindowResize );
+        }
+
+        function setupEffects() {
+            // Muzzle Light
+            muzzleLight = new THREE.PointLight( 0xffaa00, 0, 8 );
+            muzzleLight.position.copy(muzzlePos);
+            gunGroup.add( muzzleLight );
+
+            // Muzzle Flash Sprite
+            const flashMap = createFlashTexture();
+            const flashMat = new THREE.SpriteMaterial( { map: flashMap, color: 0xffaa00, blending: THREE.AdditiveBlending, transparent: true, opacity: 0 } );
+            muzzleFlash = new THREE.Sprite( flashMat );
+            muzzleFlash.position.copy(muzzlePos);
+            muzzleFlash.scale.set(1.5, 1.5, 1);
+            gunGroup.add( muzzleFlash );
+
+            // Bullet
+            const bulletGeo = new THREE.CylinderGeometry(0.02, 0.02, 2.0, 8);
+            bulletGeo.rotateZ(Math.PI / 2); 
+            // Emissive material for bloom!
+            const bulletMat = new THREE.MeshBasicMaterial({ color: 0xffcc00, transparent: true, opacity: 0 });
+            bullet = new THREE.Mesh(bulletGeo, bulletMat);
+            bullet.position.copy(muzzlePos);
+            gunGroup.add(bullet);
+
+            // Volumetric Smoke Particles
+            const smokeGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const sizes = new Float32Array(particleCount);
+            
+            for(let i=0; i<particleCount; i++){
+                positions[i*3] = muzzlePos.x;
+                positions[i*3+1] = muzzlePos.y;
+                positions[i*3+2] = muzzlePos.z;
+                sizes[i] = Math.random() * 2.5 + 1.0; // Large soft particles
+                
+                // Volumetric spread outward
+                const forwardSpeed = - (2 + Math.random() * 3);
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 1.2;
+                
+                particleVelocities.push({
+                    x: forwardSpeed,
+                    y: Math.sin(angle) * radius,
+                    z: Math.cos(angle) * radius
+                });
+            }
+
+            smokeGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            smokeGeo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+            const smokeTex = createSmokeTexture();
+            const smokeMat = new THREE.PointsMaterial({
+                size: 0.8,
+                map: smokeTex,
+                transparent: true,
+                depthWrite: false,
+                opacity: 0,
+                blending: THREE.NormalBlending,
+                color: 0x888888
+            });
+
+            smokeParticles = new THREE.Points(smokeGeo, smokeMat);
+            gunGroup.add(smokeParticles);
+        }
+
+        function setupBackgroundParticles() {
+            // Smoke Texture
+            const smokeTex = createSmokeTexture();
+            const sparkTex = createFlashTexture(); // Sharp texture for sparks
+
+            // 1. BG SMOKE (Enhanced)
+            const smokeGeo = new THREE.BufferGeometry();
+            const smokePos = new Float32Array(300 * 3);
+            for(let i=0; i<900; i++) smokePos[i] = (Math.random() - 0.5) * 25;
+            smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+            const smokeMat = new THREE.PointsMaterial({ size: 18, map: smokeTex, transparent: true, opacity: 0.15, depthWrite: false, color: 0xffffff });
+            bgSmoke = new THREE.Points(smokeGeo, smokeMat);
+            scene.add(bgSmoke);
+
+            // 2. FIRE SPARKS
+            const sparkGeo = new THREE.BufferGeometry();
+            const sparkPos = new Float32Array(bgParticleCount * 3);
+            for(let i=0; i<bgParticleCount*3; i++) sparkPos[i] = (Math.random() - 0.5) * 15;
+            sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+            const sparkMat = new THREE.PointsMaterial({ size: 0.15, map: sparkTex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, color: 0xff4400, depthWrite: false });
+            bgSparks = new THREE.Points(sparkGeo, sparkMat);
+            scene.add(bgSparks);
+
+            // 3. ASH PARTICLES
+            const ashGeo = new THREE.BufferGeometry();
+            const ashPos = new Float32Array(bgParticleCount * 3);
+            for(let i=0; i<bgParticleCount*3; i++) ashPos[i] = (Math.random() - 0.5) * 15;
+            ashGeo.setAttribute('position', new THREE.BufferAttribute(ashPos, 3));
+            const ashMat = new THREE.PointsMaterial({ size: 0.08, map: smokeTex, transparent: true, opacity: 0.4, color: 0x888888, depthWrite: false });
+            bgAsh = new THREE.Points(ashGeo, ashMat);
+            scene.add(bgAsh);
+        }
+
+        function createFlashTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(64,64,0, 64,64,64);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            gradient.addColorStop(0.1, 'rgba(255, 200, 0, 1)');
+            gradient.addColorStop(0.5, 'rgba(255, 100, 0, 0.5)');
+            gradient.addColorStop(1, 'rgba(255, 0, 0, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0,0,128,128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createSmokeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(64,64,0, 64,64,64);
+            gradient.addColorStop(0, 'rgba(255,255,255,0.2)');
+            gradient.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0,0,128,128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function setupScrollAnimation() {
+            // Initial State (0%)
+            gunGroup.position.set(0.5, -0.5, -1);
+            gunGroup.rotation.set(0, Math.PI / 2, 0); // Perfect side view
+            
+            const tl = gsap.timeline({
+                scrollTrigger: {
+                    trigger: ".gun-spacer",
+                    start: "top top",
+                    end: "bottom bottom",
+                    scrub: 1.5,
+                    onUpdate: (self) => {
+                        if (self.progress > 0.85 && self.progress < 0.9 && !window.hasFired) {
+                            playGunshotSound();
+                            window.hasFired = true;
+                            document.querySelector('.scroll-indicator').style.display = 'none';
+                        } else if (self.progress < 0.85) {
+                            window.hasFired = false; 
+                        }
+                    }
+                }
+            });
+
+            // After the gun-spacer ends, hide the gun immediately
+            gsap.to(gunGroup.position, {
+                y: -10,
+                scrollTrigger: {
+                    trigger: ".blue-bg",
+                    start: "top bottom",
+                    toggleActions: "play none none reverse"
+                }
+            });
+
+            // PHASE 1: 0% -> 40% (Timeline 0 -> 4)
+            tl.to(gunGroup.position, { x: 0.5, y: -0.1, z: -0.5, duration: 4, ease: "power1.inOut" }, 0);
+            tl.to(gunGroup.rotation, { y: Math.PI / 2 + 0.5, duration: 4, ease: "power1.inOut" }, 0);
+            tl.to(camera.position, { z: 3.5, duration: 4, ease: "power1.inOut" }, 0);
+
+            // PHASE 2: 40% -> 70% (Timeline 4 -> 7)
+            tl.to(gunGroup.position, { x: 0, y: 0.0, z: 1.0, duration: 3, ease: "power2.inOut" }, 4);
+            tl.to(gunGroup.rotation, { y: Math.PI - 0.05, x: 0.05, duration: 3, ease: "power2.inOut" }, 4); // Full front view
+            tl.to(camera.position, { z: 2.5, duration: 3, ease: "power2.inOut" }, 4);
+
+            // PHASE 3: 70% -> 85% (Timeline 7 -> 8.5)
+            tl.to(gunGroup.position, { y: -0.05, duration: 1.5, ease: "sine.inOut" }, 7);
+            tl.to(gunGroup.rotation, { y: Math.PI, x: 0.08, duration: 1.5, ease: "sine.inOut" }, 7);
+
+            // PHASE 4: 85% -> 100% (Timeline 8.5 -> 10) FIRE SEQUENCE
+            const f = 8.5; // Fire start time
+
+            // Bloom & Flash
+            tl.to(bloomPass, { strength: 4, duration: 0.1 }, f);
+            tl.to(bloomPass, { strength: 0, duration: 0.3 }, f + 0.1);
+            
+            tl.to(muzzleLight, { intensity: 40, duration: 0.1 }, f);
+            tl.to(muzzleLight, { intensity: 0, duration: 0.3 }, f + 0.1);
+            
+            tl.to(muzzleFlash.material, { opacity: 1, duration: 0.1 }, f);
+            tl.to(muzzleFlash.scale, { x: 2.5, y: 2.5, duration: 0.1 }, f);
+            tl.to(muzzleFlash.material, { opacity: 0, duration: 0.3 }, f + 0.1);
+
+            // Bullet shooting out (At Math.PI rotation, local -X is straight toward camera!)
+            tl.fromTo(bullet.position, { x: muzzlePos.x }, { x: -40, duration: 0.4, ease: "none" }, f);
+            tl.to(bullet.material, { opacity: 1, duration: 0.01 }, f);
+            tl.to(bullet.material, { opacity: 0, duration: 0.01 }, f + 0.4);
+
+            // Recoil
+            tl.to(gunGroup.position, { z: 0.2, y: 0.15, duration: 0.1, ease: "power4.out" }, f); 
+            tl.to(gunGroup.rotation, { x: 0.3, y: Math.PI - 0.05, duration: 0.1, ease: "power4.out" }, f); 
+
+            // Camera Shake
+            tl.to(camera.position, { x: 0.05, y: 0.05, duration: 0.05 }, f);
+            tl.to(camera.position, { x: -0.05, y: -0.05, duration: 0.05 }, f + 0.05);
+            tl.to(camera.position, { x: 0.02, y: 0.02, duration: 0.05 }, f + 0.1);
+            tl.to(camera.position, { x: 0, y: 0, duration: 0.05 }, f + 0.15);
+
+            // Smoke Expansion
+            tl.to(smokeParticles.material, { opacity: 0.8, duration: 0.1 }, f);
+            tl.to(smokeParticles.material, { opacity: 0, duration: 1.4 }, f + 0.1);
+
+            const smokeObj = { progress: 0 };
+            tl.to(smokeObj, {
+                progress: 1,
+                duration: 1.5,
+                onUpdate: () => {
+                    const positions = smokeParticles.geometry.attributes.position.array;
+                    for(let i=0; i<particleCount; i++){
+                        positions[i*3] = muzzlePos.x + particleVelocities[i].x * smokeObj.progress;
+                        positions[i*3+1] = muzzlePos.y + particleVelocities[i].y * smokeObj.progress + (smokeObj.progress * smokeObj.progress * 1.5);
+                        positions[i*3+2] = muzzlePos.z + particleVelocities[i].z * smokeObj.progress;
+                    }
+                    smokeParticles.geometry.attributes.position.needsUpdate = true;
+                }
+            }, f);
+
+            // Recovery
+            tl.to(gunGroup.position, { z: 1.0, y: -0.05, duration: 1.4, ease: "power2.out" }, f + 0.1);
+            tl.to(gunGroup.rotation, { x: 0.08, y: Math.PI, duration: 1.4, ease: "power2.out" }, f + 0.1);
+        }
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playGunshotSound() {
+            if (!audioCtx) return;
+            const time = audioCtx.currentTime;
+            
+            const bufferSize = audioCtx.sampleRate * 1.5; 
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(4000, time);
+            filter.frequency.exponentialRampToValueAtTime(100, time + 0.5);
+            
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(1, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 1.2);
+            
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(120, time);
+            osc.frequency.exponentialRampToValueAtTime(30, time + 0.1);
+            
+            const oscGain = audioCtx.createGain();
+            oscGain.gain.setValueAtTime(1.5, time);
+            oscGain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
+
+            noise.connect(filter).connect(gain).connect(audioCtx.destination);
+            osc.connect(oscGain).connect(audioCtx.destination);
+            
+            noise.start(time);
+            osc.start(time);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize( window.innerWidth, window.innerHeight );
+            composer.setSize( window.innerWidth, window.innerHeight );
+        }
+
+        function animate() {
+            const time = Date.now() * 0.001;
+
+            // Animate Background Particles
+            if (bgSmoke) {
+                bgSmoke.rotation.y = time * 0.05;
+                bgSmoke.position.y = Math.sin(time * 0.5) * 0.2;
+            }
+            if (bgSparks) {
+                const positions = bgSparks.geometry.attributes.position.array;
+                for(let i=0; i<bgParticleCount; i++) {
+                    positions[i*3+1] += 0.02 + Math.random() * 0.01; // Rise up
+                    positions[i*3] += Math.sin(time + i) * 0.01; // Drift
+                    if(positions[i*3+1] > 7) positions[i*3+1] = -7; // Loop
+                }
+                bgSparks.geometry.attributes.position.needsUpdate = true;
+            }
+            if (bgAsh) {
+                const positions = bgAsh.geometry.attributes.position.array;
+                for(let i=0; i<bgParticleCount; i++) {
+                    positions[i*3+1] -= 0.005; // Fall down slowly
+                    positions[i*3] += Math.cos(time + i) * 0.005; // Drift
+                    if(positions[i*3+1] < -7) positions[i*3+1] = 7; // Loop
+                }
+                bgAsh.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Clear with alpha=0 before each frame so video shows through
+            renderer.setClearColor( 0x000000, 0 );
+            composer.render();
+        }
+    </script>
+</body>
+</html>
